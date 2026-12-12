@@ -1,130 +1,3 @@
---[[
-    kiwisense
-    Made by samet
-
-    assign different flags to each element to prevent from configs overriding eachother
-    example is at the bottom
-
-    documentation:
-
-    function Library:Window(Data: table
-        Name/name: string
-        Version/version: string
-        Logo/logo: string
-        Size/size: UDim2
-        FadeSpeed/fadespeed: number/float
-        Sidebar/sidebar: boolean -- true = pages are listed in a left sidebar instead of the bottom dock
-    )
-
-    function Library:Watermark(Text: string, Logo: string)
-    function Library:KeybindsList(void)
-    function Library:Notification(Data: table
-        Name/name: string
-        Description/description: string
-        Duration/duration: number
-        Icon/icon: string
-        IconColor/iconcolor: Color3
-    )
-
-    function Window:SetSidebar(Bool: boolean) -- true = sidebar navigation, false = bottom dock
-    function Window:Divider() -- separator line between pages in the sidebar
-
-    function Window:Page(
-        Name/name: string
-        Icon/icon: string
-        Columns/columns: number
-        SubPages/subpages: boolean
-    )
-
-    function Page:SubPage(
-        Name/name: string
-        Icon/icon: string
-        Columns/columns: number
-    )
-
-    function Page/SubPage:Section(
-        Name/name: string
-        Icon/icon: string
-        Side/side: number
-    )
-
-    function Section:Toggle(
-        Name/name: string
-        Default/default: boolean
-        Flag/flag: string
-        Callback/callback: function
-    )
-
-    function Toggle:Keybind(
-        Name/name: string
-        Flag/flag: string
-        Mode/mode: string
-        Default/default: Enum.KeyCode/Enum.UserInputType
-        Callback/callback: function
-    )
-
-    function Toggle:Colorpicker(
-        Name/name: string
-        Default/default: Color3
-        Flag/flag: string
-        Alpha/alpha: number/float
-        Callback/callback: function
-    )
-
-    function Section:Slider(
-        Name/name: string
-        Min/min: number
-        Max/max: number
-        Default/default: number
-        Decimals/decimals: number
-        Flag/flag: string
-        Suffix/suffix: string
-        Callback/callback: function
-    )
-
-    function Section:Textbox(
-        Name/name: string
-        Default/default: string
-        Placeholder/placeholder: string
-        Flag/flag: string
-        Callback/callback: function
-    )
-
-    function Section:Dropdown(
-        Name/name: string
-        Items/items: table
-        Default/default: string
-        MaxSize/maxsize: number
-        Flag/flag: string
-        Multi/multi: boolean
-        Callback/callback: function
-    )
-
-    function Section:Button(
-        Name/name: string
-        Callback/callback: function
-    )
-
-    function Section:Label(Name: string, Alignment: string)
-
-    
-    function Label:Keybind(
-        Name/name: string
-        Flag/flag: string
-        Mode/mode: string
-        Default/default: Enum.KeyCode/Enum.UserInputType
-        Callback/callback: function
-    )
-
-    function Label:Colorpicker(
-        Name/name: string
-        Default/default: Color3
-        Flag/flag: string
-        Alpha/alpha: number/float
-        Callback/callback: function
-    )
-]]
-
 local LoadingTick = os.clock()
 
 if getgenv().Library then
@@ -5968,12 +5841,32 @@ local Library do
         Library.Window = function(self, Data)
             Data = Data or { }
 
+            local DefaultSize = not IsMobile and UDim2New(0, 659, 0, 511) or UDim2New(0, 511, 0, 459)
+            local WindowSize = DefaultSize
+            local CustomSize = Data.Size or Data.size
+
+            if CustomSize ~= nil then
+                local Width, Height
+
+                if typeof(CustomSize) == "UDim2" then
+                    Width, Height = CustomSize.X.Offset, CustomSize.Y.Offset
+                elseif typeof(CustomSize) == "Vector2" then
+                    Width, Height = CustomSize.X, CustomSize.Y
+                end
+
+                if Width and Height and Width >= 420 and Height >= 280 then
+                    WindowSize = UDim2New(0, Width, 0, Height)
+                else
+                    warn("[kiwisense] invalid Window Size, using the default. Use UDim2.new(0, width, 0, height) with at least 420x280.")
+                end
+            end
+
             local Window = {
                 Name = Data.Name or Data.name or "kiwisense",
                 Logo = Data.Logo or Data.logo or "135215559087473",
                 FadeSpeed = Data.FadeSpeed or Data.fadespeed or 0.2,
                 Version = Data.Version or Data.version or "v1.0.0 alpha",
-                Size = not IsMobile and UDim2New(0, 659, 0, 511) or UDim2New(0, 511, 0, 459),
+                Size = WindowSize,
 
                 Pages = { },
                 SubPages = { },
@@ -5982,7 +5875,7 @@ local Library do
                 IsOpen = false,
 
                 SidebarEnabled = false,
-                SidebarWidth = IsMobile and 124 or 148,
+                SidebarWidth = math.clamp(tonumber(Data.SidebarWidth or Data.sidebarwidth) or (IsMobile and 124 or 148), 90, 400),
                 NavOrder = 0
             }
 
